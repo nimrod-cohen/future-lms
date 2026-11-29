@@ -40,6 +40,13 @@ $urls = [
               <a class="<?php echo $schoolPage === "mycourses" ? "selected" : ""; ?>" href="<?php echo $urls["my_courses"]; ?>"><?php _e('My courses','future-lms');?></a>
               <span class="divider">&nbsp;</span>
               <a class="<?php echo $schoolPage === "courses" ? "selected" : ""; ?>" href="<?php echo $urls["available_courses"]; ?>"><?php _e('Course store','future-lms');?></a>
+              <?php
+              // Tabs the site adds to the lobby: slug => label. The page behind
+              // a tab is rendered on the future-lms/lobby_page action below.
+              foreach ((array) apply_filters('future-lms/lobby_tabs', [], $user) as $tabSlug => $tabLabel): ?>
+              <span class="divider">&nbsp;</span>
+              <a class="<?php echo $schoolPage === $tabSlug ? "selected" : ""; ?>" href="<?php echo esc_url(add_query_arg('pg', $tabSlug, $currentUrl)); ?>"><?php echo esc_html($tabLabel); ?></a>
+              <?php endforeach; ?>
               <span class="divider">&nbsp;</span>
               <a href="/help" title="מרכז העזרה" class="help-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> מרכז העזרה</a>
             </span>
@@ -98,6 +105,10 @@ case "course-details":
   FutureLMS::get_template_part("course_details.php", [
     'course' => $course
   ]);
+  break;
+default:
+  // a page the site added through future-lms/lobby_tabs
+  do_action('future-lms/lobby_page', $schoolPage, $user);
   break;
 }
 ?>
