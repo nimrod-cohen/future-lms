@@ -16,21 +16,27 @@ use FutureLMS\classes\BaseObject;
         global $wpdb;
 
         $where = '1 = 1';
-        $search = '%' . $wpdb->esc_like($search) . '%';
+        $args = [];
 
         if (!empty($courseId)) {
-            $where .= ' AND courses.id = ' . $courseId;
+            $where .= ' AND courses.id = ' . intval($courseId);
         }
 
         if (!empty($classId)) {
-            $where .= ' AND class_id = ' . $classId;
+            $where .= ' AND class_id = ' . intval($classId);
         }
 
-        if (!empty($search)) {
-            $where .= " AND ( u.display_name like %s OR u.user_email like %s OR um.meta_value like %s)";
-        } else {
-            $search = 1;
-            $where .= " AND (%d = %d AND %d = %d) ";
+        if ($search !== null && $search !== '') {
+            $like = '%' . $wpdb->esc_like($search) . '%';
+            $where .= " AND ( u.display_name like %s OR u.user_email like %s OR um.meta_value like %s";
+            $args = [$like, $like, $like];
+            // A phone matches by its digits, however it was typed or stored.
+            $digits = FutureLMS::phone_search_digits($search);
+            if ($digits !== '') {
+                $where .= " OR " . FutureLMS::phone_digits_sql('um.meta_value') . " like %s";
+                $args[] = '%' . $digits . '%';
+            }
+            $where .= ")";
         }
         // Month and year filter independently: a year alone is a whole year.
         if (!empty($month)) {
@@ -50,7 +56,9 @@ use FutureLMS\classes\BaseObject;
       where " . $where . "
       order by cs.registration_date desc";
 
-        $sql = $wpdb->prepare($sql, $search, $search, $search);
+        if ($args) {
+            $sql = $wpdb->prepare($sql, ...$args);
+        }
 
         return $wpdb->get_results($sql, ARRAY_A);
     }

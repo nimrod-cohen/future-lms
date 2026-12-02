@@ -3,7 +3,7 @@
  * Plugin Name: Future LMS
  * Plugin URI: https://valueinvesting.co.il/
  * Description: Custom plugin for value investing school
- * Version: 3.8.0
+ * Version: 3.9.0
  * Author: nimrod-cohen
  * Author URI: https://google.com/?q=who+is+the+dude
  * Tested up to: 6.8.1
@@ -192,6 +192,34 @@ class FutureLMS {
     }
     $clean = preg_replace('/[\x{00AD}\x{061C}\x{180E}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{FEFF}]/u', '', $value);
     return trim($clean ?? $value);
+  }
+
+  /**
+   * The digits to look for when a search is a phone number, however it was
+   * typed: "+972 52-851-4289", "052-851-4289" and "0528514289" all give
+   * "528514289" - the part every stored form of that number shares. Empty
+   * when the search is not a phone.
+   */
+  public static function phone_search_digits($search) {
+    if (!is_string($search) || !preg_match('/^[\d\s\-+().]+$/', $search)) {
+      return '';
+    }
+    $digits = ltrim(preg_replace('/\D/', '', $search), '0');
+    // Drop the country code only when a real number is left after it, so a
+    // few digits that happen to start with 972 still search as typed.
+    if (strpos($digits, '972') === 0 && strlen($digits) >= 7) {
+      $digits = ltrim(substr($digits, 3), '0');
+    }
+    return strlen($digits) >= 3 ? $digits : '';
+  }
+
+  /** SQL for a phone column with its spaces and punctuation removed. */
+  public static function phone_digits_sql($column) {
+    $sql = $column;
+    foreach ([' ', '-', '+', '(', ')', '.'] as $char) {
+      $sql = "REPLACE($sql, '$char', '')";
+    }
+    return $sql;
   }
 
   public static function version() {
@@ -1366,16 +1394,23 @@ class FutureLMS {
 
     $users = $query->get_results();
 
-    // Also search by phone meta
-    $phoneQuery = new WP_User_Query([
-      'role' => 'student',
-      'meta_query' => [[
-        'key' => 'user_phone',
-        'value' => esc_attr($search),
-        'compare' => 'LIKE'
-      ]]
-    ]);
-    $phoneUsers = $phoneQuery->get_results();
+    // Also search by phone, as typed and by its digits alone, so a number
+    // matches whatever spaces, dashes or country code it was typed with.
+    global $wpdb;
+    $phoneWhere = "meta_value LIKE %s";
+    $phoneArgs = ['%' . $wpdb->esc_like($search) . '%'];
+    $digits = self::phone_search_digits($search);
+    if ($digits !== '') {
+      $phoneWhere .= " OR " . self::phone_digits_sql('meta_value') . " LIKE %s";
+      $phoneArgs[] = '%' . $digits . '%';
+    }
+    $phoneIds = $wpdb->get_col($wpdb->prepare(
+      "SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = 'user_phone' AND ($phoneWhere)",
+      ...$phoneArgs
+    ));
+    $phoneUsers = $phoneIds
+      ? (new WP_User_Query(['role' => 'student', 'include' => $phoneIds]))->get_results()
+      : [];
 
     // Merge results, dedup by ID
     $allUsers = array_merge($users, $phoneUsers);
