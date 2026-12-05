@@ -1,8 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@200..800&display=swap');
 
-@keyframes nav-lessons-hue {
-  0%   { filter: hue-rotate(0deg); }
-  100% { filter: hue-rotate(360deg); }
+@keyframes tab-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
 }
 
 :root {
@@ -16,15 +16,37 @@
 body.school {
   font-size: 16px;
 
+  /* "תוכן הקורס": opens the lesson tree where it isn't on screen (phones and
+     narrow windows; shown by the 900px rule below). */
   .nav-lessons {
     cursor: pointer;
     display: none;
-    width: 36px;
-    height: auto;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
     border: 0;
-    background: transparent;
-    padding: 0;
-    animation: nav-lessons-hue 6s linear infinite;
+    border-radius: 10px;
+    background: #e3ebf8;
+    color: var(--link-color);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background: #d5e1f5;
+    }
+
+    svg {
+      flex: none;
+    }
+
+    span {
+      line-height: inherit;
+    }
   }
 
   .row.page-content {
@@ -75,16 +97,35 @@ body.school {
         z-index: 2;
         background-color: white;
         font-weight: bold;
-        padding: 0.8rem;
-        border: 1px solid var(--border-color);
-        border-right: 0;
+        /* Same 60px as .lesson-videos-nav, so the two read as one top bar. */
+        box-sizing: border-box;
+        min-height: 60px;
+        padding: 0 1rem;
+        border: 0;
+        border-bottom: 1px solid var(--border-color);
+        border-left: 1px solid var(--border-color);
         display: flex;
-        gap: 10px;
+        gap: 16px;
         align-items: center;
+
+        /* The three icons are one drawn set (24px grid, 1.6 stroke); keep
+           them the same size and tone so they read as a group. */
+        img {
+          flex: none;
+          width: 22px;
+          height: 22px;
+          opacity: 0.8;
+          transition: opacity 0.15s ease;
+
+          &:hover {
+            opacity: 1;
+          }
+        }
 
         > label, > .course-name {
           flex-grow: 1;
-          font-size: 1.2rem;
+          font-size: 1.1rem;
+          line-height: 1.25;
         }
         .course-duration {
           display: none;
@@ -94,19 +135,19 @@ body.school {
           align-items: center;
           cursor: pointer;
           img {
-            width: 20px;
-            height: 20px;
+            width: 22px;
+            height: 22px;
           }
           &:hover { opacity: 0.6; }
         }
         .course-options {
-          width: 20px;
-          height: 20px;
+          width: 22px;
+          height: 22px;
           cursor: pointer;
         }
         .close-sidebar {
-          width: 20px;
-          height: 20px;
+          width: 22px;
+          height: 22px;
           cursor: pointer;
           display: none;
         }
@@ -119,7 +160,11 @@ body.school {
         transition: height 0.1s ease-in-out;
 
         .sidebar-module-header {
-          padding: 1.6rem;
+          box-sizing: border-box;
+          min-height: 60px;
+          padding: 0.65rem 1rem;
+          font-weight: bold;
+          font-size: 0.9rem;
           cursor: pointer;
           display: grid;
           grid-template-columns: 1fr 20px;
@@ -131,6 +176,7 @@ body.school {
           }
           .opener {
             font-size: 1.4rem;
+            line-height: 1;
             display: grid;
             align-items: center;
             justify-content: center;
@@ -156,8 +202,16 @@ body.school {
              old 2-column layout. */
           grid-template-columns: auto 1fr auto 20px;
           width: 100%;
-          padding: 0.8rem 1.6rem;
+          padding: 0.65rem 1rem;
+          font-size: 0.9rem;
           background: white;
+
+          /* A hairline between rows, not above the first one — the module
+             header already draws that edge. */
+          & + .sidebar-lesson,
+          .sidebar-lesson-videos + & {
+            border-top: solid 1px var(--border-color);
+          }
           cursor: pointer;
 
           &:hover,
@@ -172,7 +226,7 @@ body.school {
           /* Pin each item to its logical column so auto-placement can't put
              the icon (or anything else) on the wrong line if an optional
              slot is missing. */
-          > label             { grid-column: 2; }
+          > label             { grid-column: 2; padding-inline-end: 10px; }
 
           .opens-at {
             display: block;
@@ -202,6 +256,7 @@ body.school {
               content: '';
               display: inline-block;
               grid-column: 1;
+              margin-inline-end: 10px;
               width: 18px;
               height: 18px;
               background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 1024 1024"><path fill="%23ababab" d="M800 384h-32V261.872C768 115.024 661.744 0 510.816 0C359.28 0 256 117.472 256 261.872V384h-32c-70.592 0-128 57.408-128 128v384c0 70.592 57.408 128 128 128h576c70.592 0 128-57.408 128-128V512c0-70.592-57.408-128-128-128zM320 261.872C320 152.784 394.56 64 510.816 64C625.872 64 704 150.912 704 261.872V384H320V261.872zM864.001 896c0 35.28-28.72 64-64 64h-576c-35.28 0-64-28.72-64-64V512c0-35.28 28.72-64 64-64h576c35.28 0 64 28.72 64 64v384zm-352-320c-35.344 0-64 28.656-64 64c0 23.632 12.96 44.032 32 55.12V800c0 17.664 14.336 32 32 32s32-14.336 32-32V695.12c19.04-11.088 32-31.504 32-55.12c0-35.344-28.656-64-64-64z"/></svg>');
@@ -218,7 +273,10 @@ body.school {
 
           .sidebar-lesson {
             display: grid;
-            gap: 10px;
+            /* No grid gap: the optional lock and skip slots are empty on most
+               rows, and a gap around an empty slot pushed the title out of
+               line with the module's. The items carry their own margins. */
+            gap: 0;
           }
 
           .sidebar-module-header {
@@ -263,9 +321,9 @@ body.school {
         --video-pane: calc(100% - var(--tabs-height));
 
         .lesson-materials {
-          /* The same 58px the row has when open — collapsing it to `auto` let
+          /* The same height the row has when open — collapsing it to `auto` let
              the tabs lose height the moment the text folded away. */
-          grid-template-rows: 58px;
+          grid-template-rows: var(--tabs-height);
           overflow: hidden;
         }
 
@@ -285,16 +343,15 @@ body.school {
           overflow: hidden;
         }
         .lesson-materials {
-          grid-template-rows: 58px 58px auto 1fr;
+          grid-template-rows: 60px var(--tabs-height) auto 1fr;
 
           .lesson-materials-nav {
-            height: 60px;
-            border: solid 1px var(--border-color);
+            border-top: solid 1px var(--border-color);
           }
 
           .current-lesson-title {
-            padding: 0.8rem;
-            border-top: solid 1px var(--border-color);
+            padding: 0 1rem;
+            background: white;
             gap: 4px;
             border-left: 0;
             border-right: 0;
@@ -352,37 +409,19 @@ body.school {
             line-height: 1.2rem;
           }
 
-          .lesson-header {
-            .multiple-video-indication {
-              font-size: 0.8rem;
-              background: red;
-              text-align: center;
-              border-radius: 4px;
-              color: white;
-              width: max-content;
-              padding-left: 4px;
-              position: absolute;
-              left: 50%;
-              transform: translate(-50%, 28px);
-              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0,0,256,256' width='16px' height='16px' fill-rule='nonzero'%3E%3Cg fill='%23ffffff' fill-rule='nonzero' stroke='none' stroke-width='1' stroke-linecap='butt' stroke-linejoin='miter' stroke-miterlimit='10' stroke-dasharray='' stroke-dashoffset='0' font-family='none' font-weight='none' font-size='none' text-anchor='none' style='mix-blend-mode: normal'%3E%3Cg transform='scale(5.12,5.12)'%3E%3Cpath d='M25,2c-12.6907,0 -23,10.3093 -23,23c0,12.69071 10.3093,23 23,23c12.69071,0 23,-10.30929 23,-23c0,-12.6907 -10.30929,-23 -23,-23zM25,4c11.60982,0 21,9.39018 21,21c0,11.60982 -9.39018,21 -21,21c-11.60982,0 -21,-9.39018 -21,-21c0,-11.60982 9.39018,-21 21,-21zM25,11c-1.65685,0 -3,1.34315 -3,3c0,1.65685 1.34315,3 3,3c1.65685,0 3,-1.34315 3,-3c0,-1.65685 -1.34315,-3 -3,-3zM21,21v2h1h1v13h-1h-1v2h1h1h4h1h1v-2h-1h-1v-15h-1h-4z'%3E%3C/path%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-              background-repeat: no-repeat;
-              background-position: right 4px center;
-              padding-right: 26px;
-
-              &.hidden {
-                display: none;
-              }
-            }
-          }
         }
 
         .lesson-videos-nav {
-          padding: 0.8rem;
-          border: solid 1px var(--border-color);
+          /* Same 60px as .sidebar-header, so the two read as one top bar. */
+          box-sizing: border-box;
+          min-height: 60px;
+          padding: 0 1rem;
+          background: white;
+          border: 0;
+          border-bottom: solid 1px var(--border-color);
           gap: 4px;
-          border-left: 0;
-          border-right: 0;
           display: flex;
+          align-items: center;
           justify-content: space-between;
 
           .lesson-header {
@@ -399,10 +438,6 @@ body.school {
             white-space: nowrap;
             text-overflow: ellipsis;
             overflow: hidden;
-          }
-
-          a.hide {
-            display: none;
           }
         }
 
@@ -449,11 +484,12 @@ body.school {
       }
 
       .lesson-materials {
+        background: white;
         display: grid;
         /* Middle `auto` row holds the floating skip button when it's visible
            and collapses to 0 when it isn't, so the materials layout stays
            identical for non-sequential courses. */
-        grid-template-rows: 58px auto 1fr;
+        grid-template-rows: var(--tabs-height) auto 1fr;
         overflow: auto;
 
         .current-lesson-title {
@@ -463,25 +499,78 @@ body.school {
         .lesson-materials-nav {
           list-style: none;
           display: flex;
-          gap: 1.6rem;
-          padding: 0.8rem 0 0 0;
-          border-bottom: 2px solid var(--border-color);
+          position: relative;
+          align-items: center;
+          gap: 0;
+          margin: 0;
+          padding: 0 1rem;
+          background: white;
+          border-bottom: 1px solid var(--border-color);
+
+          /* A segmented control: the tabs share one grey, rounded track and
+             the open one is a white raised tile with blue text. Three layers:
+             the track (::before, spanning first tab to last so the layout
+             switch can sit beside it), the tile (.tab-indicator, one element
+             that slides between the tabs, inset 4px so the track shows around
+             it) and the labels on top. school.js measures the boxes. */
+          &::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: var(--track-w, 0);
+            height: 40px;
+            border-radius: 10px;
+            background: #eef0f4;
+            transform: translate(var(--track-x, 0), -50%);
+          }
 
           li {
-            display: grid;
+            position: relative;
+            z-index: 2;
+            flex: 1 1 0;
+            display: flex;
             align-items: center;
-            line-height: 1rem;
-            padding: 0.8rem;
-            padding-top: 0;
-            padding-bottom: 0;
+            justify-content: center;
+            height: 40px;
+            padding: 0 0.75rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            line-height: 1.15;
+            text-align: center;
+            color: #5b6670;
             cursor: pointer;
+            transition: color 0.2s ease;
 
-            &.selected {
-              font-weight: bold;
-              border-bottom: solid 2px var(--border-emphasis-color);
-              position: relative;
-              padding-bottom: 2px;
-              top: 2px;
+            &[tab-id]:hover {
+              color: #1a1a1a;
+            }
+
+            &.selected,
+            &.selected:hover {
+              color: var(--link-color);
+            }
+
+            &.tab-indicator {
+              position: absolute;
+              z-index: 1;
+              top: 0;
+              left: 0;
+              flex: none;
+              width: calc(var(--tab-w, 0px) - 8px);
+              height: calc(var(--tab-h, 0px) - 8px);
+              padding: 0;
+              background: white;
+              border-radius: 8px;
+              box-shadow: 0 1px 3px rgba(16, 24, 40, 0.14), 0 0 0 1px rgba(16, 24, 40, 0.03);
+              transform: translate(calc(var(--tab-x, 0px) + 4px), calc(var(--tab-y, 0px) + 4px));
+              transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                          width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+              pointer-events: none;
+
+              @media (prefers-reduced-motion: reduce) {
+                transition: none;
+              }
             }
 
             /* One three-state control instead of a pair of folds: the icons
@@ -492,17 +581,19 @@ body.school {
               /* Logical, so the auto margin still pushes it to the far edge in
                  either direction — and the switch keeps clear of the screen
                  edge instead of sitting flush against it. */
-              margin-inline-start: auto;
-              margin-inline-end: 0.8rem;
+              margin-inline-start: 0.75rem;
+              margin-inline-end: 0;
               align-self: center;
+              flex: none;
+              height: auto;
               position: relative;
               display: flex;
               align-items: center;
               gap: 2px;
               padding: 2px;
-              border: 1px solid #e6e8ea;
-              border-radius: 7px;
-              background: rgba(0, 0, 0, 0.02);
+              border: 1px solid var(--border-color);
+              border-radius: 6px;
+              background: #eceef0;
 
               /* The selected segment's fill, as one element that moves instead
                  of three that light up — that is what makes it read as a
@@ -516,7 +607,8 @@ body.school {
                 width: var(--thumb-w, 0);
                 height: var(--thumb-h, 0);
                 border-radius: 4px;
-                background: rgba(0, 0, 0, 0.08);
+                background: white;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
                 transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
                 transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
                             width 0.2s cubic-bezier(0.4, 0, 0.2, 1),
@@ -530,11 +622,11 @@ body.school {
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                padding: 3px 5px;
+                padding: 4px 7px;
                 border: 0;
                 border-radius: 4px;
                 background: transparent;
-                color: #9aa0a6;
+                color: #8a9199;
                 cursor: pointer;
                 transition: color 0.15s ease;
 
@@ -563,8 +655,17 @@ body.school {
         }
 
         .lesson-content-viewer {
-          padding: 0.8rem;
-          line-height: 1.4rem;
+          /* Each change of tab fades the new text in from just below. */
+          &.tab-enter {
+            animation: tab-enter 0.28s cubic-bezier(0.2, 0, 0, 1) both;
+
+            @media (prefers-reduced-motion: reduce) {
+              animation: none;
+            }
+          }
+
+          padding: 1.25rem 1.5rem 2rem;
+          line-height: 1.7;
           height: 100%;
           overflow: auto;
 
@@ -1215,8 +1316,7 @@ body.school {
   body.school {
     .school-container.classroom {
       .nav-lessons {
-        display: block;
-        position: relative;
+        display: inline-flex;
       }
     }
 
@@ -1249,7 +1349,8 @@ body.school {
       .school-sidebar {
         display: none;
         width: 100%;
-        z-index: 2;
+        /* Above everything in the lesson pane, the tabs' own layers included. */
+        z-index: 50;
 
         &.show {
           display: block;
@@ -1265,8 +1366,8 @@ body.school {
           .close-sidebar {
             display: block;
             cursor: pointer;
-            width: 20px;
-            height: 20px;
+            width: 22px;
+            height: 22px;
           }
           > label, > .course-name {
             font-size: 1rem;
@@ -1334,15 +1435,16 @@ body.school {
             font-size: 0.8rem;
           }
           .lesson-materials .lesson-materials-nav {
-            gap: 0.2rem;
+            gap: 0;
+            padding-inline: 0.5rem;
             font-size: 0.8rem;
 
             /* Labels sit on the bottom edge by the active-tab underline. The
                items stretch to the row's bottom border, so the underline lands
                on it. Scoped to the tabs so the switch keeps its own centring. */
             li[tab-id] {
-              align-items: end;
-              padding-inline: 0.4rem;
+              padding-inline: 0.35rem;
+              font-size: 0.8rem;
             }
 
             /* A dropdown on a phone: one button showing the current layout,
@@ -1458,12 +1560,6 @@ body.school {
   text-decoration: underline;
 }
 
-/* Nav icon blink animation */
-@keyframes nav-blink {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 1; }
-}
-
 /* Classroom loading overlay */
 .classroom-loader {
   position: fixed;
@@ -1541,24 +1637,13 @@ body.school {
   background: #f3f4f6;
 }
 
-.nav-lessons, .nav-lessons.blink {
-  position: relative;
-  overflow: visible !important;
-  z-index: 1;
+/* Draws the eye to the button when a lesson is over: a ring pulses out of it. */
+.nav-lessons.blink {
+  animation: nav-pulse 0.6s ease-out 4;
 }
-
-.nav-lessons.blink::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: darkorange;
-  z-index: -1;
-  animation: nav-blink 0.5s ease-in-out 4;
+@keyframes nav-pulse {
+  from { box-shadow: 0 0 0 0 rgba(23, 110, 182, 0.55); }
+  to   { box-shadow: 0 0 0 10px rgba(23, 110, 182, 0); }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1950,4 +2035,470 @@ html:has(> body.school)::-webkit-scrollbar,
 body.school::-webkit-scrollbar,
 body.school *::-webkit-scrollbar {
   display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Lessons with several videos
+   - .video-count-pill: "N סרטונים", by the lesson title and in the sidebar.
+   - .lesson-parts: one chip per video, always on screen under the player.
+   - .video-end-card: covers the player when a video ends and another follows.
+   - .sidebar-lesson-videos: one row per video under the selected lesson.
+   `.lesson.multi-video` is set by renderParts() in school.js.
+   --------------------------------------------------------------------------- */
+body.school .video-count-pill {
+  /* inline-block keeps "2 סרטונים" in one piece next to a Latin title. */
+  display: inline-block;
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e6f1f9;
+  color: var(--link-color);
+  font-size: 0.75rem;
+  font-weight: normal;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+body.school .video-count-pill.hidden {
+  display: none;
+}
+
+/* The strip takes its height on top of the pane, not out of the player — a
+   shorter player is what makes Vimeo fold its fullscreen button away. */
+body.school .school-container.classroom .lesson.multi-video:not(.no-materials):not(.no-videos) {
+  --video-pane: calc(clamp(340px, 45vh, 450px) + 58px);
+}
+body.school .school-container.classroom .lesson .lesson-videos {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+body.school .lesson-parts {
+  display: flex;
+  gap: 8px;
+  padding: 6px 1rem;
+  background: #fff;
+  border-bottom: solid 1px var(--border-color);
+  overflow-x: auto;
+}
+body.school .lesson-parts.hidden {
+  display: none;
+}
+body.school .lesson-parts-wrap {
+  position: relative;
+  min-width: 0;
+}
+/* A small triangle on the side that has more chips; tapping it scrolls. */
+body.school .parts-arrow {
+  display: none;
+  position: absolute;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.16);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+body.school .parts-arrow::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 5px solid transparent;
+  transform: translate(-50%, -50%);
+}
+body.school .parts-arrow-left {
+  left: 6px;
+}
+body.school .parts-arrow-left::before {
+  border-left-width: 0;
+  border-right: 7px solid #1a1a1a;
+}
+body.school .parts-arrow-right {
+  right: 6px;
+}
+body.school .parts-arrow-right::before {
+  border-right-width: 0;
+  border-left: 7px solid #1a1a1a;
+}
+body.school .lesson-parts-wrap.fade-left .parts-arrow-left,
+body.school .lesson-parts-wrap.fade-right .parts-arrow-right {
+  display: block;
+}
+
+/* Set by updatePartsFade() on the side that has chips scrolled out of view. */
+body.school .lesson-parts.fade-left {
+  mask-image: linear-gradient(to right, transparent, #000 56px);
+}
+body.school .lesson-parts.fade-right {
+  mask-image: linear-gradient(to left, transparent, #000 56px);
+}
+body.school .lesson-parts.fade-left.fade-right {
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+body.school .lesson-part {
+  position: relative;
+  flex: 1 0 0;
+  /* Wide enough that a phone shows two chips and part of the third, so a
+     longer row visibly runs off the edge. */
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 10px 7px;
+  overflow: hidden;
+  background: #fff;
+  color: #1a1a1a;
+  border: solid 1px var(--border-color);
+  border-radius: 8px;
+  font-family: inherit;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+body.school .lesson-part:hover {
+  background: var(--sidebar-module-background-color);
+}
+body.school .lesson-part.current {
+  background: #f3f8fc;
+  border-color: var(--link-color);
+  box-shadow: inset 0 0 0 1px var(--link-color);
+}
+body.school .lesson-part .part-name {
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+body.school .lesson-part .part-meta {
+  font-size: 0.75rem;
+  color: #5b6670;
+}
+body.school .lesson-part .part-bar {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  height: 3px;
+  background: #46da9c;
+}
+
+body.school .lesson-videos .video-container {
+  position: relative;
+}
+body.school .video-end-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.9);
+  color: #fff;
+  text-align: center;
+}
+body.school .video-end-card strong {
+  font-size: 1.25rem;
+}
+body.school .video-end-card .video-end-next {
+  padding: 10px 22px;
+  background: #fff;
+  color: #1a1a1a;
+  border: 0;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+body.school .sidebar-lesson label .video-count-pill {
+  margin-inline-start: 6px;
+}
+body.school .sidebar-lesson-videos {
+  display: none;
+}
+body.school .sidebar-module.open .sidebar-lesson.selected + .sidebar-lesson-videos {
+  display: block;
+  padding-bottom: 0.3rem;
+  background: #fff;
+}
+body.school .sidebar-video {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.4rem 1rem;
+  padding-inline-start: 2rem;
+  font-size: 0.82rem;
+  color: #6b7480;
+  cursor: pointer;
+}
+body.school .sidebar-video:hover {
+  color: #1a1a1a;
+}
+body.school .sidebar-video.current {
+  color: #1a1a1a;
+}
+/* Outline play mark on the video that is on screen. */
+body.school .sidebar-video.current::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%231a1a1a" stroke-width="2" stroke-linejoin="round"><path d="M7 4v16l13-8z"/></svg>') center / contain no-repeat;
+}
+
+/* ---------------------------------------------------------------------------
+   Lobby look: same language as the classroom — white surfaces on the tinted
+   page, hairline borders, one blue for actions, green only for progress.
+   Flat rules. The repeated .lobby lifts them over the deeper nested rules
+   above, which they replace.
+   --------------------------------------------------------------------------- */
+body.school .school-container.lobby.lobby.lobby .school-header {
+  gap: 14px;
+  padding: 8px 20px 0;
+}
+body.school .school-container.lobby.lobby.lobby .school-header .school-header-greeting {
+  font-size: 0.95rem;
+  color: #1a1a1a;
+}
+body.school .school-container.lobby.lobby.lobby .school-header .hello {
+  font-size: 1.15rem;
+  font-weight: bold;
+}
+body.school .school-container.lobby.lobby.lobby .school-header .hello-back {
+  color: var(--link-color);
+  font-size: 0.9rem;
+}
+
+/* The lobby's tabs are the classroom's segmented control, standing still. */
+body.school .school-container.lobby.lobby.lobby .school-header .tabs {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #eef0f4;
+}
+body.school .school-container.lobby.lobby.lobby .school-header .tabs .divider {
+  display: none;
+}
+body.school .school-container.lobby.lobby.lobby .school-header .tabs > a {
+  padding: 6px 16px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #5b6670;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+body.school .school-container.lobby.lobby.lobby .school-header .tabs > a:hover {
+  background: transparent;
+  color: #1a1a1a;
+}
+body.school .school-container.lobby.lobby.lobby .school-header .tabs > a.selected,
+body.school .school-container.lobby.lobby.lobby .school-header .tabs > a.selected:hover {
+  background: white;
+  color: var(--link-color);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.14), 0 0 0 1px rgba(16, 24, 40, 0.03);
+}
+body.school .school-container.lobby.lobby.lobby .school-header .tabs .help-link {
+  gap: 6px;
+}
+/* Phone: all the tabs on one row, labels included, across the full width. */
+@media (max-width: 600px) {
+  body.school .school-container.lobby.lobby.lobby .school-header .tabs {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  body.school .school-container.lobby.lobby.lobby .school-header .tabs > a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 4px;
+    font-size: 0.8rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  body.school .school-container.lobby.lobby.lobby .school-header .tabs > a.help-link {
+    gap: 4px;
+  }
+  body.school .school-container.lobby.lobby.lobby .school-header .tabs > a.help-link svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+}
+
+/* The narrowest phones: the help tab gives up its icon, not its label. */
+@media (max-width: 340px) {
+  body.school .school-container.lobby.lobby.lobby .school-header .tabs > a {
+    padding: 6px 2px;
+    font-size: 0.76rem;
+  }
+  body.school .school-container.lobby.lobby.lobby .school-header .tabs > a.help-link svg {
+    display: none;
+  }
+}
+
+body.school .school-container.lobby.lobby.lobby .school-courses {
+  padding-top: 20px;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .courses-header {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  color: #1a1a1a;
+  font-size: 1.35rem;
+  font-weight: bold;
+  line-height: 1.3;
+}
+
+body.school .school-container.lobby.lobby.lobby .school-courses .course-list {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-gap: 20px;
+  /* Room for the cards' hover shadow, which the list would otherwise clip. */
+  padding: 2px 2px 12px;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-list > .course-card {
+  gap: 0;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-list > .course-card:hover {
+  border-color: #b9c4cc;
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.08);
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-list > .course-card.featured {
+  border: 1px solid var(--link-color);
+  box-shadow: 0 0 0 1px var(--link-color);
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-list > .course-card.featured::after {
+  top: 12px;
+  left: 12px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--link-color);
+  box-shadow: none;
+  font-size: 0.8rem;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .course-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 11px 11px 0 0;
+  /* A course with no picture shows a calm tile, not an empty hole. */
+  background: #eef0f4;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-list > .course-card .course-details {
+  margin-top: 0;
+  padding: 14px 16px 16px;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .course-name {
+  font-size: 1.1rem;
+  line-height: 1.35;
+  color: #1a1a1a;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .course-author {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  font-weight: normal;
+  color: #6b7480;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .course-short-desc {
+  font-size: 0.9rem;
+  color: #4a5560;
+}
+/* Dots only where the description is cut (school.js marks those). Hidden,
+   not removed, so every card keeps the same height. */
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .read-more-indicator:not(.clipped) {
+  visibility: hidden;
+}
+/* The three dots are drawn, so they sit in the middle of the pill; typed
+   full stops hang on the baseline. */
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .read-more-indicator {
+  width: 28px;
+  height: 16px;
+  padding: 0;
+  font-size: 0;
+  background: #eef0f4 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 4" fill="%235b6670"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="14" cy="2" r="1.5"/></svg>') center / 14px auto no-repeat;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .read-more-indicator:hover {
+  background: #e3ebf8 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 4" fill="%231668f2"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="14" cy="2" r="1.5"/></svg>') center / 14px auto no-repeat;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .course-read-more {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+
+/* Progress: a sentence over a thin bar. */
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .course-progress .course-progress-bar {
+  margin-bottom: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  line-height: 1.4;
+}
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .course-progress-bar.hidden {
+  display: none;
+}
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .progress-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #4a5560;
+}
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .course-progress-bar.done .progress-label {
+  color: #12805a;
+  font-weight: 600;
+}
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .progress-track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e9edf1;
+}
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #46da9c;
+}
+
+/* One primary action colour across the lobby. */
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .enter-course,
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .add-to-cart,
+body.school .school-container.lobby.lobby.lobby .school-courses .course-details .buy-now {
+  padding: 4px 14px;
+  border-radius: 8px;
+  background: #1668f2;
+  font-family: inherit;
+  font-size: 0.95rem;
+  transition: background-color 0.15s ease;
+}
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .enter-course:hover,
+body.school .school-container.lobby.lobby.lobby .school-courses .course-card .add-to-cart:hover,
+body.school .school-container.lobby.lobby.lobby .school-courses .course-details .buy-now:hover {
+  background: #0f55cf;
+}
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .diploma-download {
+  margin-top: 8px;
+  padding: 3px 14px;
+  border: 1px solid #d9c49a;
+  border-radius: 8px;
+  background: #fbf7ef;
+  color: #7a5c22;
+  font-size: 0.95rem;
+  transition: background-color 0.15s ease;
+}
+body.school .school-container.lobby.lobby.lobby .my-courses .course-card .diploma-download:hover {
+  background: #f3e9d2;
+  color: #7a5c22;
 }

@@ -37,6 +37,41 @@ test.describe('student in a paced class', () => {
     }
   });
 
+  test('a lesson with several videos says so, by the player and in the lesson list', async ({ page }) => {
+    const chips = page.locator('.lesson-parts .lesson-part');
+    const rows = page.locator(`.sidebar-lesson-videos[lesson-id='${f.lessons.a1}'] .sidebar-video`);
+
+    await expect(page.locator(`.sidebar-lesson[lesson-id='${f.lessons.a1}'] .video-count-pill`)).toHaveText('4 סרטונים');
+    await expect(page.locator('.lesson-videos .lesson-title')).toHaveText('E2E Lesson A1');
+
+    await expect(chips).toHaveCount(4);
+    await expect(chips.nth(0)).toHaveClass(/current/);
+    await expect(chips.nth(0).locator('.part-meta')).toHaveText('1:04:37 · מתנגן');
+    await expect(chips.nth(1).locator('.part-meta')).toHaveText('1:35 · טרם נצפה');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toBeVisible();
+    await expect(rows.nth(0)).toHaveClass(/current/);
+
+    // A chip switches video; the list follows.
+    await chips.nth(1).click();
+    await expect(chips.nth(1)).toHaveClass(/current/);
+    await expect(rows.nth(1)).toHaveClass(/current/);
+    await expect(page.locator('.video-container iframe')).toHaveAttribute('src', /424243/);
+
+    // And a row in the list switches back.
+    await rows.nth(0).click();
+    await expect(chips.nth(0)).toHaveClass(/current/);
+    await expect(page.locator('.video-container iframe')).toHaveAttribute('src', /424242/);
+
+    // The fixture videos don't exist on Vimeo, so "ended" can't fire here:
+    // show the card it would show and follow its button.
+    await page.evaluate(() => _classroom.showVideoEndCard(1));
+    await expect(page.locator('.video-end-card')).toContainText('השיעור ממשיך בסרטון 2');
+    await page.locator('.video-end-next').click();
+    await expect(chips.nth(1)).toHaveClass(/current/);
+    await expect(page.locator('.video-end-card')).toHaveCount(0);
+  });
+
   test('server refuses a lesson that has not opened yet', async ({ page }) => {
     const ask = lessonId =>
       page.request

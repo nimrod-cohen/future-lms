@@ -41,14 +41,20 @@ $urls = [
               <span class="divider">&nbsp;</span>
               <a class="<?php echo $schoolPage === "courses" ? "selected" : ""; ?>" href="<?php echo $urls["available_courses"]; ?>"><?php _e('Course store','future-lms');?></a>
               <?php
-              // Tabs the site adds to the lobby: slug => label. The page behind
+              // Tabs the site adds to the lobby, slug => label. The page behind
               // a tab is rendered on the future-lms/lobby_page action below.
-              foreach ((array) apply_filters('future-lms/lobby_tabs', [], $user) as $tabSlug => $tabLabel): ?>
+              // A tab can instead be a link out of the lobby:
+              // slug => ['label' => ..., 'url' => ..., 'icon' => '<svg…>' (optional)].
+              foreach ((array) apply_filters('future-lms/lobby_tabs', [], $user) as $tabSlug => $tab):
+                $tabUrl = is_array($tab) ? ($tab['url'] ?? '') : '';
+                $tabLabel = is_array($tab) ? ($tab['label'] ?? '') : $tab; ?>
               <span class="divider">&nbsp;</span>
+              <?php if ($tabUrl): ?>
+              <a href="<?php echo esc_url($tabUrl); ?>" title="<?php echo esc_attr($tabLabel); ?>" class="tab-link <?php echo esc_attr($tabSlug); ?>-link"><?php echo $tab['icon'] ?? ''; ?> <?php echo esc_html($tabLabel); ?></a>
+              <?php else: ?>
               <a class="<?php echo $schoolPage === $tabSlug ? "selected" : ""; ?>" href="<?php echo esc_url(add_query_arg('pg', $tabSlug, $currentUrl)); ?>"><?php echo esc_html($tabLabel); ?></a>
+              <?php endif; ?>
               <?php endforeach; ?>
-              <span class="divider">&nbsp;</span>
-              <a href="/help" title="מרכז העזרה" class="help-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> מרכז העזרה</a>
             </span>
           </div>
         </div>

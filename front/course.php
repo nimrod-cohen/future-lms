@@ -54,37 +54,44 @@ if ($hours > 0) {
         <?php } ?>
       </span>
       <a href="/lobby" class="back-to-lobby" title="<?php _e('חזרה לאיזור תלמידים', 'future-lms'); ?>">
-        <img src="<?php echo $images_dir_url; ?>/logout.svg" alt="<?php _e('חזרה לאיזור תלמידים', 'future-lms'); ?>" />
+        <img src="<?php echo $images_dir_url; ?>/logout.svg?ver=<?php echo FUTURE_LMS_VERSION; ?>" alt="<?php _e('חזרה לאיזור תלמידים', 'future-lms'); ?>" />
       </a>
-      <img class="course-options" src="<?php echo $images_dir_url; ?>/settings.svg" />
-      <img class="close-sidebar" alt="<?php _e("Close index","future-lms"); ?>" src="<?php echo $images_dir_url; ?>/close.svg" />
+      <img class="course-options" src="<?php echo $images_dir_url; ?>/settings.svg?ver=<?php echo FUTURE_LMS_VERSION; ?>" />
+      <img class="close-sidebar" alt="<?php _e("Close index","future-lms"); ?>" src="<?php echo $images_dir_url; ?>/close.svg?ver=<?php echo FUTURE_LMS_VERSION; ?>" />
     </div>
   </div>
   <div class="lesson">
     <div class="lesson-videos">
       <div class="lesson-videos-nav">
-        <a class="prev-video" href="#"><?php _e("&rarr; Previous video", "future-lms"); ?></a>
         <span class="current-lesson-title">
           <span class="lesson-title"><?php echo $lesson->raw("title"); ?></span>
-          <span class="multiple-video-indication hidden"></span>
-          <button class="nav-lessons show-popover" type="button" aria-label="Choose Lesson" data-content="<?php _e("Choose lesson", "future-lms"); ?>">
-            <img src="<?php echo $images_dir_url; ?>/index.svg" />
+          <button class="nav-lessons" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 5H14v14H6.5A3.5 3.5 0 0 1 3 15.5v-7A3.5 3.5 0 0 1 6.5 5Z" fill="currentColor"/></svg>
+            <span><?php _e("תוכן הקורס", "future-lms"); ?></span>
           </button>
         </span>
-        <a class="next-video" href="#"><?php _e("&larr; Next video", "future-lms"); ?></a>
       </div>
       <div class="video-container"></div>
+      <!-- One chip per video, filled by renderParts() on lessons with 2+ videos. -->
+      <div class="lesson-parts-wrap">
+        <div class="lesson-parts hidden"></div>
+        <!-- Shown on the side that has more chips off screen. -->
+        <button type="button" class="parts-arrow parts-arrow-left" data-scroll="-1" aria-label="<?php esc_attr_e('סרטונים נוספים', 'future-lms'); ?>"></button>
+        <button type="button" class="parts-arrow parts-arrow-right" data-scroll="1" aria-label="<?php esc_attr_e('סרטונים נוספים', 'future-lms'); ?>"></button>
+      </div>
     </div>
     <div class="lesson-materials">
       <span class="current-lesson-title show-no-videos">
         <span class="lesson-header">
           <span class="lesson-title"><?php echo $lesson->raw("title"); ?></span>
         </span>
-        <button class="nav-lessons show-popover pop-right" type="button" aria-label="Choose Lesson" data-content="<?php _e("Choose lesson", "future-lms"); ?>">
-          <img src="<?php echo $images_dir_url; ?>/index.svg" alt="<?php _e("Navigate lessons","future-lms"); ?>" />
-        </button>
+        <button class="nav-lessons" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 5H14v14H6.5A3.5 3.5 0 0 1 3 15.5v-7A3.5 3.5 0 0 1 6.5 5Z" fill="currentColor"/></svg>
+            <span><?php _e("תוכן הקורס", "future-lms"); ?></span>
+          </button>
       </span>
       <ul class="lesson-materials-nav">
+        <li class="tab-indicator" aria-hidden="true"></li>
         <li class="selected" tab-id="content">מה נלמד בשיעור</li>
         <li tab-id="additional">חומרים ועזרים נלווים</li>
         <li tab-id="homework">משימות</li>
@@ -113,9 +120,10 @@ if ($hours > 0) {
     <div class="quiz-view">
       <div class="quiz-header">
         <span class="quiz-title"></span>
-        <button class="nav-lessons show-popover pop-right" type="button" aria-label="<?php _e("Choose Lesson", "future-lms"); ?>" data-content="<?php _e("Choose lesson", "future-lms"); ?>">
-          <img src="<?php echo $images_dir_url; ?>/index.svg" alt="<?php _e("Navigate lessons","future-lms"); ?>" />
-        </button>
+        <button class="nav-lessons" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 5H14v14H6.5A3.5 3.5 0 0 1 3 15.5v-7A3.5 3.5 0 0 1 6.5 5Z" fill="currentColor"/></svg>
+            <span><?php _e("תוכן הקורס", "future-lms"); ?></span>
+          </button>
       </div>
       <div class="quiz-body"></div>
     </div>

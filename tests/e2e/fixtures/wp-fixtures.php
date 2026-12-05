@@ -97,7 +97,13 @@ $lesson = function ($module, $n, $title) {
   return flms_e2e_post('lesson', $title, ['module' => $module, 'lesson_number' => $n, 'video_list' => '[]', 'lesson_duration' => 60]);
 };
 $a1 = $lesson($moduleA, 1, 'E2E Lesson A1');
-update_post_meta($a1, 'video_list', wp_slash(json_encode([['order' => '1', 'caption' => '', 'video_id' => '424242']])));
+// Four videos, so the classroom's multi-video UI has something to show.
+update_post_meta($a1, 'video_list', wp_slash(json_encode([
+  ['order' => '1', 'caption' => '', 'video_id' => '424242', 'video_duration' => 3877],
+  ['order' => '2', 'caption' => '', 'video_id' => '424243', 'video_duration' => 95],
+  ['order' => '3', 'caption' => '', 'video_id' => '424244', 'video_duration' => 600],
+  ['order' => '4', 'caption' => '', 'video_id' => '424245', 'video_duration' => 600],
+])));
 $a2 = $lesson($moduleA, 2, 'E2E Lesson A2');
 $a3 = $lesson($moduleA, 3, 'E2E Lesson A3');
 $b1 = $lesson($moduleB, 1, 'E2E Lesson B1');

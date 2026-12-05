@@ -59,6 +59,22 @@ class Lobby {
     localStorage.setItem('course_progress', JSON.stringify(progress));
 
     this.loadProgress();
+
+    this.markClippedDescriptions();
+    window.addEventListener('resize', this.markClippedDescriptions);
+    document.fonts?.ready.then(this.markClippedDescriptions);
+  };
+
+  // The three dots open the whole description, so they show only on a card
+  // whose description doesn't fit its four lines.
+  markClippedDescriptions = () => {
+    document.querySelectorAll('.course-card .course-short-desc').forEach(desc => {
+      const dots = desc.parentElement.querySelector('.read-more-indicator');
+      if (!dots) return;
+      // While the full text is open the box isn't its resting size: leave it.
+      if (desc.matches(':hover') || dots.matches(':hover')) return;
+      dots.classList.toggle('clipped', desc.scrollHeight > desc.clientHeight + 1);
+    });
   };
 
   loadProgress = async () => {
@@ -80,8 +96,12 @@ class Lobby {
       );
       if (prog) {
         prog.classList.remove('hidden');
-        prog.innerText = total === 0 ? 'טרם התחלת את הקורס' : `סיימת בהצלחה כבר ${total.toFixed(0)}% מהקורס`;
-        prog.style.background = `linear-gradient(to left, #46da9c ${total}%, transparent ${total}%)`;
+        // A line of text over a thin bar, rather than the text inside a
+        // thick one — the green fill made the sentence hard to read.
+        const label = total === 0 ? 'טרם התחלת את הקורס' : `סיימת בהצלחה כבר ${total.toFixed(0)}% מהקורס`;
+        prog.classList.toggle('done', total >= 100);
+        prog.innerHTML = `<span class="progress-label">${label}</span>
+          <span class="progress-track"><span class="progress-fill" style="width:${total}%"></span></span>`;
       }
     });
 
@@ -149,9 +169,8 @@ class Classroom {
       { class: 'rtl' }
     );
 
-    let navs = document.querySelectorAll('.lesson-materials-nav li');
+    let navs = document.querySelectorAll('.lesson-materials-nav li[tab-id]');
     navs.forEach(nav => {
-      if (nav.classList.contains('layout-toggle')) return;
       nav.addEventListener('click', e => {
         // Picking a tab while the text is folded away means you want to read
         // it, so open it rather than switching a tab nobody can see.
@@ -166,7 +185,19 @@ class Classroom {
     // built after init runs.) Bubbling will also hit the per-row click
     // handler attached in showSidebar — changeLesson bails out when the
     // click was on .skip-lesson so we don't navigate AND skip.
-    JSUtils.addGlobalEventListener(coursePage, '.skip-lesson', 'click', () => this.skipLesson());
+    JSUtils.addGlobalEventListener(coursePage, '.skip-lesson', 'click', e =>
+      this.skipLesson(!!e?.target?.closest?.('.skip-lesson-floating'))
+    );
+
+    // Chips under the video, the end-of-video card and the sidebar's video
+    // rows all switch video the same way. All three are re-rendered, hence
+    // delegated.
+    JSUtils.addGlobalEventListener(coursePage, '[data-video]', 'click', e => {
+      const el = e.target.closest('[data-video]');
+      if (el.classList.contains('video-end-next')) this.state.set('auto-advancing', true);
+      this.goToVideo(parseInt(el.dataset.video));
+      this.toggleMobileSidebar(false);
+    });
 
     coursePage.querySelectorAll('.layout-option').forEach(option =>
       option.addEventListener('click', () => {
@@ -191,13 +222,6 @@ class Classroom {
     );
 
     coursePage.querySelector('.close-sidebar').addEventListener('click', () => this.toggleMobileSidebar(false));
-
-    coursePage.querySelector('.next-video').addEventListener('click', () => {
-      this.promoteVideo(1);
-    });
-    coursePage.querySelector('.prev-video').addEventListener('click', () => {
-      this.promoteVideo(-1);
-    });
 
 
     //listen to student note changes
@@ -248,6 +272,7 @@ class Classroom {
     await this.loadLessons();
     await this.loadQuizzes();
     this.state.listen('student-progress', this.showSidebar);
+    this.state.listen('student-progress', this.renderParts);
     await this.loadProgress(); //need lesson data
 
     let selected = coursePage.querySelector('.sidebar-lesson.selected');
@@ -280,24 +305,139 @@ class Classroom {
     this.state.set('layout', mode);
   };
 
-  promoteVideo = add => {
-    let lesson = this.state.get('lesson');
-    if (!lesson.videos?.length) return;
+  goToVideo = index => {
+    const lesson = this.state.get('lesson');
+    if (!(index >= 0 && index < (lesson.videos?.length || 0))) return;
+    this.state.set('curr-video', index);
+  };
 
-    let coursePage = this.state.get('coursePage');
-    let current = this.state.get('curr-video');
+  // --- Lessons with several videos ----------------------------------------
 
-    if (current + add < 0 || current + add >= lesson.videos.length) return;
+  videoPercent = (lessonId, videoId) =>
+    this.state.get('student-progress')?.course_progress?.[lessonId]?.[videoId]?.percent || 0;
 
-    const lessonTitles = coursePage.querySelectorAll('.current-lesson-title .lesson-title');
-    lessonTitles.forEach(title => (title.innerText = `${lesson.title} (${current + 1 + add}/${lesson.videos.length})`));
+  videoStateText = (percent, isCurrent) => {
+    if (isCurrent) return 'מתנגן';
+    if (percent >= 95) return 'נצפה ✓';
+    return percent > 0 ? `נצפה ${percent}%` : 'טרם נצפה';
+  };
 
-    const multiIndication = coursePage.querySelector('.lesson-videos .current-lesson-title .multiple-video-indication');
-    multiIndication.innerText = 'שים לב, לשיעור זה מספר סרטונים';
-    multiIndication.classList.remove('hidden');
-    setTimeout(() => multiIndication.classList.add('hidden'), 8000);
+  formatDuration = seconds => {
+    seconds = parseInt(seconds) || 0;
+    if (!seconds) return '';
+    const pad = n => String(n).padStart(2, '0');
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    return h ? `${h}:${pad(m)}:${pad(seconds % 60)}` : `${m}:${pad(seconds % 60)}`;
+  };
 
-    this.state.set('curr-video', current + add);
+  /**
+   * The first video after the one playing that isn't seen yet (same 80% the
+   * sequential gate uses), or -1. "Next lesson" leads here first, so a student
+   * can't walk past the rest of a lesson without noticing it.
+   */
+  nextVideoToWatch = lesson => {
+    const current = this.state.get('curr-video') || 0;
+    return (lesson.videos || []).findIndex(
+      (video, i) => i > current && this.videoPercent(lesson.id, video.video_id) < 80
+    );
+  };
+
+  /**
+   * Everything that says "this lesson has N videos and you are on this one":
+   * the chips under the video, the current row in the sidebar and the
+   * floating button's label. Runs on every video change and
+   * every progress update.
+   */
+  renderParts = () => {
+    const coursePage = this.state.get('coursePage');
+    const lesson = this.state.get('lesson') || {};
+    const current = this.state.get('curr-video') || 0;
+    const videos = lesson.videos || [];
+    const multi = videos.length > 1;
+
+    coursePage.querySelector('.lesson').classList.toggle('multi-video', multi);
+
+    const strip = coursePage.querySelector('.lesson-parts');
+    strip.classList.toggle('hidden', !multi);
+    strip.innerHTML = !multi
+      ? ''
+      : videos
+          .map((video, i) => {
+            const percent = this.videoPercent(lesson.id, video.video_id);
+            const meta = [this.formatDuration(video.video_duration), this.videoStateText(percent, i === current)]
+              .filter(Boolean)
+              .join(' · ');
+            return `<button type="button" class="lesson-part${i === current ? ' current' : ''}" data-video="${i}">
+              <span class="part-name">סרטון ${i + 1}</span>
+              <span class="part-meta">${meta}</span>
+              <span class="part-bar" style="width:${percent}%"></span>
+            </button>`;
+          })
+          .join('');
+
+    this.state
+      .get('sidebar')
+      ?.querySelectorAll(`.sidebar-lesson-videos[lesson-id='${lesson.id}'] .sidebar-video`)
+      .forEach((row, i) => row.classList.toggle('current', i === current));
+
+    this.updatePartsFade();
+    this.updateSkipButton();
+  };
+
+  /**
+   * More chips than fit (a phone, four videos) scroll sideways. The strip
+   * fades out on whichever side still has chips off screen, as the hint that
+   * there is more — the school hides scrollbars, so nothing else says so.
+   */
+  updatePartsFade = () => {
+    const strip = this.state.get('coursePage').querySelector('.lesson-parts');
+    const max = strip.scrollWidth - strip.clientWidth;
+    const pos = Math.abs(strip.scrollLeft);
+    // Scrolling starts at the right edge in RTL and at the left one in LTR.
+    const rtl = getComputedStyle(strip).direction === 'rtl';
+    const moreAhead = pos < max - 1;
+    const moreBehind = pos > 1;
+    // On the strip for the fade, on its wrapper for the arrows.
+    [strip, strip.parentElement].forEach(el => {
+      el.classList.toggle('fade-left', rtl ? moreAhead : moreBehind);
+      el.classList.toggle('fade-right', rtl ? moreBehind : moreAhead);
+    });
+  };
+
+  // The floating (mobile) button shows on every lesson the sequential lock
+  // applies to. While a later video of the lesson is unseen it leads there.
+  // Once the lesson is seen there's nothing to skip, so it just reads "next
+  // lesson" (skipLesson then only navigates). The sidebar rows carry their
+  // own skip button, which canSkip leaves off seen lessons.
+  updateSkipButton = () => {
+    const lesson = this.state.get('lesson') || {};
+    const lockedCourse = !!(lesson.sequential && lesson.count_progress);
+    const nextVideo = this.nextVideoToWatch(lesson);
+    let text = this.canSkip(lesson) ? 'דלג לשיעור הבא' : 'לשיעור הבא';
+    if (nextVideo > -1) text = `לסרטון הבא (${nextVideo + 1}/${lesson.videos.length})`;
+
+    this.state
+      .get('coursePage')
+      .querySelectorAll('.skip-lesson-floating')
+      .forEach(btn => {
+        btn.classList.toggle('hidden', !lockedCourse);
+        btn.textContent = text;
+      });
+  };
+
+  showVideoEndCard = next => {
+    const lesson = this.state.get('lesson');
+    const vc = this.state.get('coursePage').querySelector('.video-container');
+    vc.querySelector('.video-end-card')?.remove();
+    vc.insertAdjacentHTML(
+      'beforeend',
+      `<div class="video-end-card">
+        <span>סיימת את סרטון ${next} מתוך ${lesson.videos.length}</span>
+        <strong>השיעור ממשיך בסרטון ${next + 1}</strong>
+        <button type="button" class="video-end-next" data-video="${next}">המשך לסרטון ${next + 1}</button>
+      </div>`
+    );
   };
 
   applyLayout = mode => {
@@ -396,9 +536,53 @@ class Classroom {
    * highlight is left behind at the old coordinates as the window is resized
    * across the breakpoint.
    */
+  /**
+   * The pill behind the open tab is one element that slides between the tabs,
+   * like the layout switch's thumb. Measured from the rendered boxes, so it
+   * works in either text direction.
+   */
+  moveTabIndicator = (animate = true) => {
+    const nav = this.state.get('coursePage').querySelector('.lesson-materials-nav');
+    const indicator = nav?.querySelector('.tab-indicator');
+    const selected = nav?.querySelector('li[tab-id].selected');
+    if (!indicator || !selected?.offsetWidth) return;
+
+    // Slide only on a deliberate change of tab; a first paint or a resize
+    // just puts the pill where it belongs.
+    if (!animate || !indicator.style.getPropertyValue('--tab-w')) {
+      indicator.style.transition = 'none';
+      requestAnimationFrame(() => (indicator.style.transition = ''));
+    }
+
+    const frame = nav.getBoundingClientRect();
+    const box = selected.getBoundingClientRect();
+    indicator.style.setProperty('--tab-w', `${box.width}px`);
+    indicator.style.setProperty('--tab-h', `${box.height}px`);
+    indicator.style.setProperty('--tab-x', `${box.left - frame.left}px`);
+    indicator.style.setProperty('--tab-y', `${box.top - frame.top}px`);
+
+    // The grey track behind the tabs runs from the first tab to the last.
+    const tabs = [...nav.querySelectorAll('li[tab-id]')].map(tab => tab.getBoundingClientRect());
+    const left = Math.min(...tabs.map(t => t.left));
+    nav.style.setProperty('--track-x', `${left - frame.left}px`);
+    nav.style.setProperty('--track-w', `${Math.max(...tabs.map(t => t.right)) - left}px`);
+  };
+
   watchLayoutSwitch = () => {
     const toggle = this.state.get('coursePage').querySelector('.layout-toggle');
     if (!toggle || typeof ResizeObserver === 'undefined') return;
+
+    const strip = toggle.closest('.lesson').querySelector('.lesson-parts');
+    strip.addEventListener('scroll', this.updatePartsFade, { passive: true });
+    strip.parentElement.querySelectorAll('.parts-arrow').forEach(arrow =>
+      arrow.addEventListener('click', () =>
+        strip.scrollBy({ left: parseInt(arrow.dataset.scroll) * 160, behavior: 'smooth' })
+      )
+    );
+    new ResizeObserver(this.updatePartsFade).observe(strip);
+
+    // Tabs move when the bar resizes or its font arrives.
+    new ResizeObserver(() => this.moveTabIndicator(false)).observe(toggle.closest('.lesson-materials-nav'));
 
     new ResizeObserver(() =>
       this.moveLayoutThumb(toggle.querySelector('.layout-option.selected'), false)
@@ -517,17 +701,6 @@ class Classroom {
 
     this.state.set('tab', 'content');
 
-    // The floating (mobile) button shows on every lesson the sequential lock
-    // applies to. Once the lesson is seen there's nothing to skip, so it just
-    // reads "next lesson" (skipLesson then only navigates). The sidebar rows
-    // carry their own skip button, which canSkip leaves off seen lessons.
-    const lockedCourse = !!(lesson.sequential && lesson.count_progress);
-    const seen = lockedCourse && !this.canSkip(lesson);
-    coursePage.querySelectorAll('.skip-lesson-floating').forEach(btn => {
-      btn.classList.toggle('hidden', !lockedCourse);
-      btn.textContent = seen ? 'לשיעור הבא' : 'דלג לשיעור הבא';
-    });
-
     this.persistCurrentLesson(lesson.id);
   };
 
@@ -557,9 +730,14 @@ class Classroom {
    */
   canSkip = lesson => !!(lesson.sequential && lesson.count_progress) && this.lessonPercent(lesson) < 80;
 
-  skipLesson = async () => {
+  skipLesson = async (fromFloating = false) => {
     const lesson = this.state.get('lesson');
     if (!lesson?.id) return;
+
+    // The floating button doubles as "next video" while the lesson has one
+    // left (see updateSkipButton). The sidebar's "דלג" is always a real skip.
+    const nextVideo = fromFloating ? this.nextVideoToWatch(lesson) : -1;
+    if (nextVideo > -1) return this.goToVideo(nextVideo);
 
     // A seen lesson already opens the next one — just move on, without
     // recording a skip (it would also reach the CRM as `skipped`).
@@ -609,27 +787,16 @@ class Classroom {
     const lesson = this.state.get('lesson');
     const vc = this.state.get('coursePage').querySelector('.video-container');
 
+    this.renderParts();
+    // Keep the chip of the video on screen in view when the strip scrolls.
+    const strip = coursePage.querySelector('.lesson-parts');
+    const chip = strip.querySelector('.lesson-part.current');
+    if (chip) strip.scrollLeft += chip.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - chip.offsetWidth) / 2;
+    this.updatePartsFade();
+
     if (lesson.videos?.length) {
       vc.classList.remove('no-videos-available');
       if (this.state.get('layout') === 'text') this.setLayout('split');
-
-      if (lesson.videos.length > 1) {
-        coursePage.querySelector('.lesson-videos .current-lesson-title .lesson-title').innerText = `${
-          lesson.videos[current].caption?.length ? lesson.videos[current].caption : lesson.title
-        } (${current + 1}/${lesson.videos.length})`;
-        const multiIndication = coursePage.querySelector(
-          '.lesson-videos .current-lesson-title .multiple-video-indication'
-        );
-        multiIndication.innerText = 'שים לב, לשיעור זה מספר סרטונים';
-        multiIndication.classList.remove('hidden');
-        setTimeout(() => multiIndication.classList.add('hidden'), 8000);
-      }
-
-      if (current === 0) coursePage.querySelector('.prev-video').classList.add('hide');
-      else coursePage.querySelector('.prev-video').classList.remove('hide');
-
-      if (current >= lesson.videos.length - 1) coursePage.querySelector('.next-video').classList.add('hide');
-      else coursePage.querySelector('.next-video').classList.remove('hide');
 
       let iframeId = `ifrm_${Math.floor(Math.random() * 10000000)}`;
       const url = lesson.videos[current].video_id
@@ -666,11 +833,14 @@ class Classroom {
       player.on('timeupdate', vimeoPlayerEvent);
       player.on('ended', async data => {
         await vimeoPlayerEvent(data);
-        const isAutoAdvance = this.state.get('auto-advance');
-        if (isAutoAdvance) {
-          this.autoAdvanceToNextVideo();
-        }
-        this.blinkNavIcon();
+        // The student may have moved on while the progress call was in flight.
+        if (this.state.get('lesson')?.id !== lesson.id || this.state.get('curr-video') !== current) return;
+
+        const hasNext = current < lesson.videos.length - 1;
+        if (this.state.get('auto-advance')) this.autoAdvanceToNextVideo();
+        else if (hasNext) this.showVideoEndCard(current + 1);
+        // The index only blinks when the lesson is really over.
+        if (!hasNext) this.blinkNavIcon();
       });
     } else {
       // Don't auto-mark a locked text lesson 100% — the server now rejects
@@ -685,8 +855,6 @@ class Classroom {
 
       vc.classList.add('no-videos-available');
       this.setLayout('text');
-      coursePage.querySelector('.next-video').classList.add('hide');
-      coursePage.querySelector('.prev-video').classList.add('hide');
       vc.innerHTML = `<label>לשיעור זה אין סרטונים</label>`;
     }
   };
@@ -821,7 +989,14 @@ class Classroom {
     let navs = document.querySelectorAll('.lesson-materials-nav li');
     navs.forEach(nav => nav.classList.remove('selected'));
     document.querySelector(`.lesson-materials-nav li[tab-id='${tab}']`).classList.add('selected');
-    coursePage.querySelector('.lesson-content-viewer').innerHTML = content;
+    this.moveTabIndicator();
+
+    // Restart the fade-in so every change of tab plays it.
+    const viewer = coursePage.querySelector('.lesson-content-viewer');
+    viewer.innerHTML = content;
+    viewer.classList.remove('tab-enter');
+    void viewer.offsetWidth;
+    viewer.classList.add('tab-enter');
 
     if (document.querySelector('table.screeners.table')) {
       window.screeners.init();
@@ -963,7 +1138,7 @@ class Classroom {
         // Lesson rows have their own click semantics (navigate / skip) and
         // bubble up here — without this guard the module would collapse and
         // re-open every time the student hits the in-row "דלג" button.
-        if (e.target.closest('.sidebar-lesson')) return;
+        if (e.target.closest('.sidebar-lesson, .sidebar-lesson-videos')) return;
         e.preventDefault();
         domModule.classList.toggle('open');
       });
@@ -984,9 +1159,12 @@ class Classroom {
 
       //calculate progress
       var background = 'white';
+      // Vimeo ids of the lesson's videos, when it has more than one.
+      var videoIds = [];
       try {
         const courseTreeLesson = progress.course_tree[course].modules[lesson.module_id].lessons[lesson.id];
         showPlay = courseTreeLesson.videos[0] !== 'text';
+        if (showPlay && courseTreeLesson.videos.length > 1) videoIds = courseTreeLesson.videos;
       } catch (ex) {}
       const pct = this.lessonPercent(lesson);
       if (pct > 0) {
@@ -1003,9 +1181,26 @@ class Classroom {
         ? `<button type="button" class="skip-lesson skip-lesson-sidebar">דלג</button>`
         : '';
 
-      const labelHtml = `${lesson.title}${this.opensAtHtml(lesson)}`;
+      const countPill = videoIds.length ? ` <span class="video-count-pill">${videoIds.length} סרטונים</span>` : '';
+      const labelHtml = `${lesson.title}${countPill}${this.opensAtHtml(lesson)}`;
 
-      var lessonDiv = currModule.querySelector(`[lesson-id='${lesson.id}']`);
+      // One row per video, built for every multi-video lesson and shown by CSS
+      // only under the `.selected` one — same reasoning as the skip button.
+      const currVideo = this.state.get('curr-video') || 0;
+      const videosHtml = !videoIds.length
+        ? ''
+        : `<div class="sidebar-lesson-videos" lesson-id="${lesson.id}">${videoIds
+            .map((videoId, i) => {
+              const percent = this.videoPercent(lesson.id, videoId);
+              const playing = isCurrent && i === currVideo;
+              // The playing row is marked by its icon, so its text is free to
+              // say how far the student got.
+              const state = percent >= 95 ? 'נצפה ✓' : percent > 0 ? `${percent}%` : 'טרם נצפה';
+              return `<div class="sidebar-video${playing ? ' current' : ''}" data-video="${i}">סרטון ${i + 1} · ${state}</div>`;
+            })
+            .join('')}</div>`;
+
+      var lessonDiv = currModule.querySelector(`.sidebar-lesson[lesson-id='${lesson.id}']`);
       if (!lessonDiv) {
         //check if currModule contains lessons and add in the right order
         const lessons = currModule.querySelectorAll('.sidebar-lesson');
@@ -1027,7 +1222,7 @@ class Classroom {
             <label>${labelHtml}</label>
             ${skipBtnHtml}
             <img class='play-icon' src="${this.iconUrl(showPlay ? 'play' : 'text')}" style='background:${background}' />
-          </div>`
+          </div>${videosHtml}`
           );
         } else {
           insertBefore.insertAdjacentHTML(
@@ -1040,12 +1235,12 @@ class Classroom {
             <label>${labelHtml}</label>
             ${skipBtnHtml}
             <img class='play-icon' src="${this.iconUrl(showPlay ? 'play' : 'text')}" style='background:${background}' />
-          </div>`
+          </div>${videosHtml}`
           );
         }
 
         //lesson selection
-        lessonDiv = currModule.querySelector(`[lesson-id='${lesson.id}']`);
+        lessonDiv = currModule.querySelector(`.sidebar-lesson[lesson-id='${lesson.id}']`);
         lessonDiv.addEventListener('click', this.changeLesson);
       } else {
         lessonDiv.querySelector('.play-icon').style.background = background;
